@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fubon Sales Performance</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --navy:#1f2f4d; --navy-2:#2c4168; --tint:#eef2f8; --tint-2:#f6f8fb;
+  --line:#e2e6ed; --text:#1a1f29; --text-2:#4b5563; --muted:#8a919c;
+  --bg:#f5f6f8; --surface:#ffffff; --neg:#c0392b;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:13.5px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 24px 48px}
+button,select,input,textarea{font:inherit;color:inherit}
+
+/* masthead */
+.mast{display:flex;align-items:flex-end;gap:16px;padding-bottom:12px;border-bottom:2px solid var(--navy)}
+.mast h1{margin:0;font-size:22px;font-weight:700;color:var(--navy);letter-spacing:.5px}
+.mast .eyebrow{font-size:11px;letter-spacing:1.6px;color:var(--muted);font-weight:600;margin-bottom:2px}
+.mast .sp{flex:1}
+.mast .meta{font-size:12px;color:var(--text-2);text-align:right;font-variant-numeric:tabular-nums}
+.mast select{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:4px 8px;margin-left:6px}
+
+.sec{display:flex;align-items:baseline;gap:10px;margin:28px 0 10px}
+.sec h2{margin:0;font-size:15px;font-weight:700;color:var(--navy)}
+.sec .note{font-size:12px;color:var(--muted)}
+.sec .sp{flex:1}
+
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.card h3{margin:0 0 2px;font-size:13px;font-weight:700;color:var(--navy);letter-spacing:.3px}
+.card .hint{font-size:12px;color:var(--muted);margin-bottom:14px}
+
+.btn{border:1px solid var(--line);background:var(--surface);padding:7px 14px;border-radius:7px;cursor:pointer;color:var(--text)}
+.btn:hover{border-color:var(--navy-2)}
+.btn.primary{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600}
+.btn.primary:hover{background:var(--navy-2)}
+.btn.big{width:100%;padding:13px 16px;font-size:15px;border-radius:8px}
+.btn:disabled{opacity:.55;cursor:progress}
+.link{border:0;background:none;padding:0;color:var(--text-2);cursor:pointer;font-size:12px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+.link:hover{color:var(--navy);text-decoration-color:var(--navy)}
+.link.danger:hover{color:var(--neg);text-decoration-color:var(--neg)}
+
+/* month tiles */
+.months{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.mt{border:1px dashed var(--line);border-radius:7px;padding:8px 6px;text-align:center;color:var(--muted);font-size:12.5px}
+.mt b{display:block;font-weight:600;font-size:13px}
+.mt small{font-size:10.5px}
+.mt.on{border:1px solid var(--navy);background:var(--tint);color:var(--navy)}
+.mt.on small{color:var(--text-2)}
+.fileline{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:12px;color:var(--text-2);flex-wrap:wrap}
+.fileline .sp{flex:1}
+.links{display:flex;gap:14px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}
+
+/* export card */
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.kv>div{border-left:3px solid var(--navy);padding:2px 0 2px 10px}
+.kv .l{font-size:11.5px;color:var(--muted)}
+.kv .v{font-size:17px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.kv .v small{font-size:11px;font-weight:500;color:var(--text-2);margin-left:2px}
+.contents{margin:14px 0 0;padding:0;list-style:none;font-size:12.5px}
+.contents li{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.contents li:last-child{border-bottom:0}
+.contents .n{width:18px;color:var(--muted);font-variant-numeric:tabular-nums}
+.contents .t{flex:1}
+.contents .d{color:var(--muted)}
+.fname{font-size:11.5px;color:var(--muted);margin-top:8px;word-break:break-all;font-variant-numeric:tabular-nums}
+.warn{font-size:12px;color:var(--neg);margin-top:8px}
+
+/* tables */
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 12px;text-align:right;white-space:nowrap}
+thead th{background:var(--navy);color:#fff;font-weight:600;font-size:12px;position:sticky;top:0}
+tbody td{border-bottom:1px solid var(--line)}
+tbody tr:nth-child(even) td{background:var(--tint-2)}
+tfoot td{background:var(--tint);color:var(--navy);font-weight:700;border-top:2px solid var(--navy)}
+th.l,td.l{text-align:left}
+td.strong{font-weight:700}
+.neg{color:var(--neg)}
+.dim{color:var(--muted)}
+.tag{display:inline-block;font-size:10.5px;padding:0 6px;border-radius:4px;border:1px solid var(--line);color:var(--text-2);margin-left:6px;font-weight:400}
+
+/* empty / drop */
+.drop{margin-top:28px;border:1.5px dashed #c5cdd9;border-radius:12px;background:var(--surface);padding:70px 24px;text-align:center}
+.drop h2{margin:0 0 6px;font-size:18px;color:var(--navy)}
+.drop p{margin:4px 0;color:var(--text-2)}
+.drop .btn{margin-top:18px}
+.dragging .drop,.dragging .card.data{border-color:var(--navy);background:var(--tint)}
+
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(20,28,45,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal.on{display:flex}
+.modal .card{width:min(760px,100%);max-height:92vh;overflow:auto}
+.modal .x{float:right;border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:var(--muted)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.row label{font-size:12px;color:var(--text-2);display:flex;gap:6px;align-items:center}
+.row input,.row select{border:1px solid var(--line);border-radius:6px;padding:5px 8px;background:var(--surface)}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font:12.5px ui-monospace,Menlo,Consolas,monospace;background:var(--surface)}
+.small{font-size:12px;color:var(--muted);margin-top:8px}
+.hidden{display:none!important}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="mast">
+    <div>
+      <h1>Fubon Sales Performance</h1>
+    </div>
+    <div class="sp"></div>
+    <div class="meta">
+      <span id="today"></span> · 單位 NTD
+      <span id="yearWrap" class="hidden"><select id="yearSel"></select></span>
+    </div>
+  </header>
+
+  <!-- empty state -->
+  <section id="empty" class="drop">
+    <h2>拖曳「底稿」或年度總覽到這裡</h2>
+    <p>每月上傳當月底稿（A 欄月份、Q 欄 DMA），會自動累積成 YTD。</p>
+    <p class="dim">也可以上傳整本年度總覽（例：2026總覽.xlsx）一次補齊歷史月份。資料只存在這台電腦的瀏覽器。</p>
+    <button class="btn primary" data-upload>選擇檔案</button>
+  </section>
+
+  <main id="app" class="hidden">
+    <div class="sec"><h2>資料與匯出</h2><span class="note">再次上傳同年同月會覆蓋該月，其他月份保留</span></div>
+    <div class="grid">
+      <div class="card data">
+        <h3 id="dataTitle">已載入月份</h3>
+        <div class="hint">實心 = 已有資料；可直接把新的底稿拖進這個框</div>
+        <div class="months" id="months"></div>
+        <div class="fileline"><span id="fileInfo"></span><span class="sp"></span><button class="btn" data-upload>上傳 / 更新檔案</button></div>
+        <div class="links">
+          <button class="link" id="aliasBtn">客戶名稱對照</button>
+          <button class="link" id="backupBtn">備份 .json</button>
+          <button class="link" id="restoreBtn">還原備份</button>
+          <span style="flex:1"></span>
+          <button class="link danger" id="delBtn">刪除此年度資料</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Download</h3>
+        <div class="hint" id="exHint"></div>
+        <div class="kv" id="kv"></div>
+        <button class="btn primary big" id="exportBtn">Download .xlsx</button>
+        <div class="fname" id="fname"></div>
+        <div class="warn" id="gapWarn"></div>
+        <ul class="contents" id="contents"></ul>
+      </div>
+    </div>
+
+    <div class="sec"><h2>月度彙總</h2><span class="note">業績包第一頁的預覽；費率 = Net comm ÷ Turnover × 10,000</span></div>
+    <div class="tablewrap"><table id="sumTable"></table></div>
+  </main>
+</div>
+
+<input type="file" id="file" accept=".xlsx,.xlsm,.xls" multiple hidden>
+<input type="file" id="restoreFile" accept=".json" hidden>
+
+<!-- import preview -->
+<div class="modal" id="iModal"><div class="card">
+  <button class="x" id="iClose">×</button>
+  <h3 style="font-size:15px">匯入底稿</h3>
+  <div class="hint" id="iFile"></div>
+  <div class="row">
+    <label>年度 <input type="number" id="iYear" style="width:90px"></label>
+    <label>月份歸屬 <select id="iMonthMode"></select></label>
+  </div>
+  <div class="tablewrap"><table id="iTable"></table></div>
+  <div class="small" id="iWarn"></div>
+  <div class="actions"><button class="btn" id="iCancel">略過</button><button class="btn primary" id="iOk">匯入</button></div>
+</div></div>
+
+<!-- alias -->
+<div class="modal" id="aModal"><div class="card" style="width:min(560px,100%)">
+  <button class="x" id="aClose">×</button>
+  <h3 style="font-size:15px">客戶名稱對照</h3>
+  <div class="hint">一行一組「底稿名稱 => 報表名稱」，用來合併改過名或寫法不同的客戶。(J)/(J*)/(H) 前綴與結尾 * # 已自動處理。</div>
+  <textarea id="aliasBox" rows="8"></textarea>
+  <div class="actions"><button class="btn primary" id="aliasSave">儲存並套用</button></div>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+const KEY='perf_dashboard_v1';               // same storage as the old dashboard → existing data carries over
+const MONTH_NAMES=['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+const EXCLUDE=new Set(['綜合帳戶']);
+let store={years:{}}, year=null;
+
+/* ---------- storage ---------- */
+function load(){try{const s=localStorage.getItem(KEY); if(s) store=JSON.parse(s);}catch(e){} if(!store||!store.years) store={years:{}}; buildAliases();}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){toast('瀏覽器儲存失敗，資料只在本次開啟有效');}}
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const num=v=>{if(v==null||v==='')return 0; if(typeof v==='number')return isFinite(v)?v:0; const n=parseFloat(String(v).replace(/,/g,'')); return isFinite(n)?n:0;};
+const normName0=s=>String(s).replace(/ /g,' ').replace(/^\s*\((J\*?|H)\)\s*/i,'').replace(/[\s*#]+$/,'').replace(/\s+/g,' ').trim();
+let aliasMap={};
+const normName=s=>{const n=normName0(s); return aliasMap[n.toLowerCase()]||n;};
+const keyOf=s=>normName(s).toLowerCase();
+const DEFAULT_ALIASES='Jefferies - Polymer => Polymer';
+function buildAliases(){aliasMap={}; String(store.aliases==null?DEFAULT_ALIASES:store.aliases).split(/\n/).forEach(l=>{const m=l.split(/=>|→/); if(m.length===2){const a=normName0(m[0]),b=normName0(m[1]); if(a&&b) aliasMap[a.toLowerCase()]=b;}});}
+function applyAliasesToStore(){for(const y in store.years) for(const m in store.years[y].months){store.years[y].months[m].rows.forEach(r=>{r.n=normName(r.n); r.k=r.n.toLowerCase();});}}
+const fmtNum=(v,d)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const n0=v=>fmtNum(v,0);
+const yi=v=>fmtNum(v/1e8,Math.abs(v)<1e9?2:1);
+const wan=v=>fmtNum(v/1e4,Math.abs(v)<1e5?1:0);
+const bps=(c,t)=>t?c/t*1e4:null;
+const pct=(a,b)=>(!b?null:(a-b)/Math.abs(b));
+const pctHtml=p=>p==null?'<span class="dim">—</span>':`<span class="${p<0?'neg':''}">${p<0?'−':'+'}${fmtNum(Math.abs(p*100),1)}%</span>`;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mName=m=>MONTH_NAMES[m-1]||(m+'月');
+const range=(a,b)=>{const r=[];for(let i=a;i<=b;i++)r.push(i);return r;};
+function toast(t){const e=$('#toast'); e.textContent=t; e.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>e.classList.remove('on'),2800);}
+function stamp(){const d=new Date(); return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;}
+function saveBlob(blob,name){const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+
+/* ---------- parsing ---------- */
+function monthFromSheet(name){
+  const n=name.trim(); let i=MONTH_NAMES.indexOf(n); if(i>=0) return i+1;
+  let m=n.match(/^(\d{1,2})\s*月$/); if(m) return +m[1];
+  const en=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  i=en.indexOf(n.slice(0,3).toLowerCase()); if(i>=0&&n.length<=9) return i+1;
+  return null;
+}
+function findHeader(aoa,must){
+  for(let r=0;r<Math.min(aoa.length,15);r++){const row=(aoa[r]||[]).map(x=>String(x==null?'':x).trim().toLowerCase()); if(must.every(k=>row.includes(k))) return {r,row};}
+  return null;
+}
+function parseMonthSheet(ws){
+  const aoa=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
+  const h=findHeader(aoa,['client','turnover','comm']); if(!h) return [];
+  const c=n=>h.row.indexOf(n);
+  const ci={client:c('client'),to:c('turnover'),comm:c('comm'),net:c('net comm'),reb:c('rebate'),res:c('research'),dma:c('dma')};
+  const out=[];
+  for(let r=h.r+1;r<aoa.length;r++){
+    const row=aoa[r]||[]; const name=row[ci.client];
+    if(name==null||String(name).trim()==='') continue;
+    if(String(name).trim().toLowerCase()==='total') break;
+    const to=num(row[ci.to]),comm=num(row[ci.comm]); if(!to&&!comm) continue;
+    const isD=ci.dma>=0&&String(row[ci.dma]||'').trim().toUpperCase()==='DMA';
+    out.push({k:keyOf(name),n:normName(name),s:isD?'D':'H',to,comm,net:ci.net>=0?num(row[ci.net]):comm,res:ci.res>=0?num(row[ci.res]):0,reb:ci.reb>=0?num(row[ci.reb]):0});
+  }
+  return out;
+}
+function monthOfCell(v){
+  if(v==null||v==='') return null;
+  if(v instanceof Date&&!isNaN(v)) return v.getMonth()+1;
+  if(typeof v==='number'){ if(v>=1&&v<=12&&Number.isInteger(v)) return v; if(v>30000&&v<80000){const d=new Date(Math.round((v-25569)*864e5)); return d.getUTCMonth()+1;} return -1; }
+  const t=String(v).trim();
+  let m=t.match(/^(\d{1,2})\s*(月|M)?$/i); if(m){const n=+m[1]; return n>=1&&n<=12?n:-1;}
+  m=t.match(/^\d{4}[\/\-.](\d{1,2})/); if(m) return +m[1];
+  const j=MONTH_NAMES.indexOf(t); if(j>=0) return j+1;
+  return -1;
+}
+function parseDraftRows(ws){
+  const aoa=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
+  const h=findHeader(aoa,['client','comm']); if(!h) return null;
+  const row=h.row,c=n=>row.indexOf(n);
+  let mi=c('date'); if(mi<0) mi=c('month'); if(mi<0) mi=c('月份');
+  let toI=c('transacted'); if(toI<0) toI=c('turnover'); if(toI<0) return null;
+  const ci={m:mi,client:c('client'),to:toI,comm:c('comm'),net:c('net comm'),res:c('research'),reb:c('special charge'),dma:c('dma')};
+  if(ci.reb<0) ci.reb=c('rebate');
+  const rows=[];
+  for(let r=h.r+1;r<aoa.length;r++){
+    const x=aoa[r]||[]; const name=x[ci.client]; if(name==null||String(name).trim()==='') continue;
+    if(String(name).trim().toLowerCase()==='total') continue;
+    const to=num(x[ci.to]),comm=num(x[ci.comm]); if(!to&&!comm) continue;
+    const dv=ci.dma>=0?x[ci.dma]:null;
+    const isD=dv!==null&&dv!==''&&(dv===0||String(dv).trim()==='0'||String(dv).trim().toUpperCase()==='DMA');
+    rows.push({m:ci.m>=0?monthOfCell(x[ci.m]):null,k:keyOf(name),n:normName(name),s:isD?'D':'H',to,comm,
+      net:ci.net>=0?num(x[ci.net]):comm,res:ci.res>=0?num(x[ci.res]):0,reb:ci.reb>=0?num(x[ci.reb]):0});
+  }
+  return {rows,hasDma:ci.dma>=0,hasMonth:ci.m>=0};
+}
+function aggDraft(rows){
+  const agg={};
+  rows.forEach(r=>{const mm=agg[r.m]||(agg[r.m]={}); const k=r.k+'|'+r.s;
+    const o=mm[k]||(mm[k]={k:r.k,n:r.n,s:r.s,to:0,comm:0,net:0,res:0,reb:0});
+    o.to+=r.to;o.comm+=r.comm;o.net+=r.net;o.res+=r.res;o.reb+=r.reb;});
+  const out={}; for(const m in agg) out[m]=Object.values(agg[m]); return out;
+}
+function findDraftSheet(wb){
+  const named=wb.SheetNames.find(s=>s.trim()==='底稿'); if(named) return named;
+  return wb.SheetNames.find(sn=>{const aoa=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:null}).slice(0,15);
+    return findHeader(aoa,['client','comm'])&&aoa.some(r=>(r||[]).some(v=>/^transacted$/i.test(String(v||'').trim())));});
+}
+function parseMonthSheets(wb){
+  const months={};
+  wb.SheetNames.forEach(sn=>{const m=monthFromSheet(sn); if(!m) return; const rows=parseMonthSheet(wb.Sheets[sn]); if(rows.length) months[m]={src:'月份頁',rows};});
+  return months;
+}
+function guessYear(name){const m=name.match(/20\d{2}/); return m?m[0]:(year||String(new Date().getFullYear()));}
+function mergeMonths(y,file,months){
+  const d=store.years[y]||(store.years[y]={file,updated:null,months:{}});
+  Object.assign(d.months,months); d.file=file; d.updated=new Date().toISOString(); year=y;
+}
+
+let pending=[];
+async function handleFiles(files){
+  for(const f of files){
+    try{
+      const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+      const ms=parseMonthSheets(wb); const dn=findDraftSheet(wb); const draft=dn?parseDraftRows(wb.Sheets[dn]):null;
+      if(Object.keys(ms).length){
+        const y=guessYear(f.name);
+        if(draft){const dm=aggDraft(draft.rows.filter(r=>r.m>=1)); for(const m in dm) if(!ms[m]) ms[m]={src:'底稿',rows:dm[m]};}
+        mergeMonths(y,f.name,ms); save();
+        toast(`${y} 總覽已載入：${Object.keys(ms).map(Number).sort((a,b)=>a-b).map(mName).join('、')}`);
+        continue;
+      }
+      if(draft&&draft.rows.length){pending.push({file:f.name,draft}); continue;}
+      toast(`${f.name}：找不到底稿（需要 Client / Transacted / comm 欄）或月份頁`);
+    }catch(e){console.error(e); toast(`${f.name} 讀取失敗`);}
+  }
+  render(); nextPending();
+}
+function nextPending(){
+  if(!pending.length){$('#iModal').classList.remove('on'); return;}
+  const P=pending[0], rows=P.draft.rows;
+  const found=[...new Set(rows.map(r=>r.m).filter(m=>m>=1))].sort((a,b)=>a-b);
+  const bad=rows.filter(r=>!(r.m>=1)).length;
+  const auto=found.length>0&&bad===0;
+  const y=guessYear(P.file); const stored=store.years[y]?Object.keys(store.years[y].months).map(Number):[];
+  const sugg=stored.length?Math.min(12,Math.max(...stored)+1):((new Date().getMonth()+11)%12)+1;
+  $('#iFile').textContent=`${P.file} · ${rows.length} 筆`+(P.draft.hasDma?'':' · 找不到 DMA 欄，全部視為非 DMA');
+  $('#iYear').value=y;
+  $('#iMonthMode').innerHTML=(auto?`<option value="auto">依 A 欄月份（${found.map(mName).join('、')}）</option>`:'')+range(1,12).map(m=>`<option value="${m}">全部歸入 ${mName(m)}</option>`).join('');
+  $('#iMonthMode').value=auto?'auto':String(sugg);
+  renderPreview(); $('#iModal').classList.add('on');
+}
+function previewMonths(){
+  const P=pending[0], mode=$('#iMonthMode').value;
+  return aggDraft(P.draft.rows.map(r=>Object.assign({},r,{m:mode==='auto'?r.m:+mode})));
+}
+function renderPreview(){
+  const P=pending[0]; if(!P) return; const y=$('#iYear').value.trim(); const agg=previewMonths();
+  const ex=store.years[y]?store.years[y].months:{};
+  const ms=Object.keys(agg).map(Number).filter(m=>m>=1&&m<=12).sort((a,b)=>a-b);
+  const body=ms.map(m=>{const r=agg[m]; const to=r.reduce((a,x)=>a+x.to,0), d=r.filter(x=>x.s==='D').reduce((a,x)=>a+x.to,0), comm=r.reduce((a,x)=>a+x.comm,0), net=r.reduce((a,x)=>a+x.net,0);
+    const clients=new Set(r.filter(x=>!EXCLUDE.has(x.n)).map(x=>x.k)).size;
+    return `<tr><td class="l">${mName(m)}</td><td>${clients}</td><td>${yi(to)}</td><td>${to?fmtNum(d/to*100,1):0}%</td><td>${wan(comm)}</td><td>${wan(net)}</td><td class="l">${ex[m]?`<span class="tag">覆蓋既有</span>`:'<span class="tag">新增</span>'}</td></tr>`;}).join('');
+  $('#iTable').innerHTML=`<thead><tr><th class="l">月份</th><th>客戶數</th><th>Turnover 億</th><th>DMA %</th><th>comm 萬</th><th>Net comm 萬</th><th class="l">狀態</th></tr></thead><tbody>${body}</tbody>`;
+  const bad=P.draft.rows.filter(r=>!(r.m>=1)).length;
+  $('#iWarn').textContent=(!P.draft.hasMonth?'底稿沒有月份欄，請選擇月份歸屬。':bad?`${bad} 筆 A 欄不是 1–12 的月份，請選擇月份歸屬。`:'')+' 同年度同月份會被覆蓋，其他月份保留。';
+}
+function commitPending(){
+  const P=pending[0]; const y=$('#iYear').value.trim();
+  if(!/^\d{4}$/.test(y)){toast('年度格式不正確');return;}
+  const agg=previewMonths(), months={};
+  for(const m in agg) if(+m>=1&&+m<=12) months[m]={src:'底稿',rows:agg[m]};
+  mergeMonths(y,P.file,months); save();
+  toast(`${y} 已匯入：${Object.keys(months).map(Number).sort((a,b)=>a-b).map(mName).join('、')}`);
+  pending.shift(); render(); nextPending();
+}
+
+/* ---------- aggregation ---------- */
+const Y=y=>store.years[y||year];
+function monthsOf(y){const d=Y(y); return d?Object.keys(d.months).map(Number).sort((a,b)=>a-b):[];}
+function prevYear(){const p=String(+year-1); return store.years[p]?p:null;}
+function monthTotals(y,m){
+  const d=Y(y); if(!d||!d.months[m]) return null;
+  const t={D:{to:0,comm:0,net:0,res:0},H:{to:0,comm:0,net:0,res:0}};
+  d.months[m].rows.forEach(r=>{const o=t[r.s]; o.to+=r.to;o.comm+=r.comm;o.net+=r.net;o.res+=r.res;});
+  t.all={to:t.D.to+t.H.to,comm:t.D.comm+t.H.comm,net:t.D.net+t.H.net,res:t.D.res+t.H.res};
+  return t;
+}
+function sumTotals(y,ms){
+  const acc={D:{to:0,comm:0,net:0,res:0},H:{to:0,comm:0,net:0,res:0},all:{to:0,comm:0,net:0,res:0}}; let any=false;
+  ms.forEach(m=>{const t=monthTotals(y,m); if(!t) return; any=true; ['D','H','all'].forEach(s=>{for(const k in acc[s]) acc[s][k]+=t[s][k];});});
+  return any?acc:null;
+}
+function clientAgg(y,ms){
+  const d=Y(y), map={}; if(!d) return map;
+  ms.forEach(m=>{const mm=d.months[m]; if(!mm) return;
+    mm.rows.forEach(r=>{if(EXCLUDE.has(r.n)) return; const o=map[r.k]||(map[r.k]={k:r.k,n:r.n,D:{to:0,comm:0,net:0,res:0},H:{to:0,comm:0,net:0,res:0}});
+      o.n=r.n; const s=o[r.s]; s.to+=r.to;s.comm+=r.comm;s.net+=r.net;s.res+=r.res;});});
+  return map;
+}
+const val=(o,m)=>!o?0:o.D[m]+o.H[m];
+function reportRows(y,ms){
+  const d=Y(y), map={};
+  ms.forEach(m=>{const mm=d.months[m]; if(!mm) return; mm.rows.forEach(r=>{
+    const o=map[r.k]||(map[r.k]={k:r.k,n:r.n,D:{to:0,comm:0,net:0,reb:0,res:0,has:false},H:{to:0,comm:0,net:0,reb:0,res:0,has:false}});
+    o.n=r.n; const t=o[r.s]; t.has=true; t.to+=r.to;t.comm+=r.comm;t.net+=r.net;t.reb+=(r.reb||0);t.res+=r.res;});});
+  const last=o=>EXCLUDE.has(o.n)?1:0;
+  const list=Object.values(map).sort((a,b)=>last(a)-last(b)||a.n.localeCompare(b.n,'en',{sensitivity:'base'}));
+  const out=[];
+  list.forEach(o=>{
+    const hasD=o.D.has&&(o.D.to||o.D.comm), hasH=o.H.has&&(o.H.to||o.H.comm);
+    const line=(t,isD,totv)=>({client:o.n,to:t.to,tot:totv,comm:t.comm,net:t.net,reb:t.reb,res:t.res,dma:isD?'DMA':''});
+    if(hasD&&hasH){out.push(line(o.D,true,null)); out.push(line(o.H,false,o.D.to+o.H.to));}
+    else if(hasD) out.push(line(o.D,true,o.D.to));
+    else if(hasH) out.push(line(o.H,false,o.H.to));
+  });
+  return out;
+}
+
+/* ---------- pack content (shared by styled + plain export) ---------- */
+function packData(){
+  const ms=monthsOf(), py=prevYear(), N=ms[ms.length-1];
+  const ytd=range(1,N).filter(m=>ms.includes(m));
+  // 月度彙總
+  const sumRows=[]; let prev=null;
+  ms.forEach(m=>{const t=monthTotals(year,m), p=py?monthTotals(py,m):null;
+    sumRows.push([mName(m),t.all.to,t.D.to,t.H.to,t.all.to?t.D.to/t.all.to:0,t.all.comm,t.all.net,t.all.res,bps(t.all.net,t.all.to),prev?pct(t.all.net,prev.all.net):null].concat(py?[p?pct(t.all.net,p.all.net):null]:[]).concat([Y().months[m].src]));
+    prev=t;});
+  const T=sumTotals(year,ms), PT=py?sumTotals(py,ms):null;
+  const sumTotal=['YTD',T.all.to,T.D.to,T.H.to,T.all.to?T.D.to/T.all.to:0,T.all.comm,T.all.net,T.all.res,bps(T.all.net,T.all.to),null].concat(py?[PT?pct(T.all.net,PT.all.net):null]:[]).concat(['']);
+  // 客戶排名 YTD
+  const ca=clientAgg(year,ms);
+  const list=Object.values(ca).map(o=>({n:o.n,k:o.k,tot:o.D.to+o.H.to,dto:o.D.to,hto:o.H.to,comm:o.D.comm+o.H.comm,net:o.D.net+o.H.net,res:o.D.res+o.H.res})).filter(x=>x.tot||x.comm).sort((a,b)=>b.net-a.net);
+  const totNet=list.reduce((a,x)=>a+x.net,0);
+  const rankRows=list.map((x,i)=>[i+1,x.n,x.tot,x.dto||null,x.hto||null,x.comm,x.net,x.res||null,x.tot?bps(x.net,x.tot):null,totNet?x.net/totNet:0]);
+  const rk=k=>list.reduce((a,x)=>a+x[k],0);
+  const rankTotal=[null,`合計（${list.length}）`,rk('tot'),rk('dto'),rk('hto'),rk('comm'),rk('net'),rk('res'),bps(rk('net'),rk('tot')),1];
+  // 客戶×月份
+  const per={}; ms.forEach(m=>per[m]=clientAgg(year,[m]));
+  const cross=k=>{const rows=Object.values(ca).map(o=>({n:o.n,k:o.k,t:val(o,k)})).filter(x=>x.t).sort((a,b)=>b.t-a.t);
+    const body=rows.map(x=>[x.n].concat(ms.map(m=>val(per[m][x.k],k)||null)).concat([x.t]));
+    const tot=['合計'].concat(ms.map((m,i)=>body.reduce((a,r)=>a+(r[i+1]||0),0))).concat([rows.reduce((a,x)=>a+x.t,0)]);
+    return {body,tot};};
+  return {ms,py,N,ytd,T,sumRows,sumTotal,rankRows,rankTotal,nClients:list.length,crossNet:cross('net'),crossTo:cross('to')};
+}
+function packName(){const ms=monthsOf(); return `業績包_${year}_至${String(ms[ms.length-1]).padStart(2,'0')}月_${stamp()}.xlsx`;}
+
+/* ---------- styled export (ExcelJS) ---------- */
+function loadScript(urls){return new Promise((res,rej)=>{const tryN=i=>{if(i>=urls.length) return rej(new Error('load failed')); const sc=document.createElement('script'); sc.src=urls[i]; sc.onload=()=>res(); sc.onerror=()=>{sc.remove(); tryN(i+1);}; document.head.appendChild(sc);}; tryN(0);});}
+async function ensureExcelJS(){if(window.ExcelJS) return; await loadScript(['https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js','https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js']);}
+const XF='Microsoft JhengHei', NAVY='FF1F2F4D', TINT='FFEEF2F8', ZEBRA='FFF6F8FB', LINE='FFE2E6ED', GRAY='FF6B7280';
+const NF='#,##0', PF='0.0%;[Red]-0.0%', BF='0.00';
+const solid=c=>({type:'pattern',pattern:'solid',fgColor:{argb:c}});
+function writeTable(ws,o){
+  const cols=o.cols; let r=1;
+  if(o.title){
+    const t=ws.getCell(1,1); t.value=o.title; t.font={name:XF,bold:true,size:15,color:{argb:NAVY}}; ws.getRow(1).height=26;
+    if(o.sub){const s=ws.getCell(2,1); s.value=o.sub; s.font={name:XF,size:10,color:{argb:GRAY}};}
+    r=4;
+  }
+  const hr=r;
+  cols.forEach((c,i)=>{ws.getColumn(i+1).width=c.w; const cell=ws.getCell(hr,i+1); cell.value=c.h;
+    cell.font={name:XF,bold:true,size:10.5,color:{argb:'FFFFFFFF'}}; cell.fill=solid(NAVY);
+    cell.alignment={vertical:'middle',horizontal:c.l?'left':'center',wrapText:true};});
+  ws.getRow(hr).height=o.headH||30;
+  o.rows.forEach((v,ri)=>{r++; const row=ws.getRow(r);
+    cols.forEach((c,j)=>{const x=v[j]; const cell=row.getCell(j+1); cell.value=(x===undefined?null:x);
+      cell.font={name:XF,size:10.5,bold:!!c.b,color:{argb:c.b?NAVY:'FF1A1F29'}};
+      if(c.f&&typeof x==='number') cell.numFmt=c.f;
+      cell.alignment={vertical:'middle',horizontal:c.l?'left':(c.c?'center':'right')};
+      cell.border={bottom:{style:'thin',color:{argb:LINE}}};
+      if(ri%2) cell.fill=solid(ZEBRA);});});
+  const last=r;
+  if(o.total){r++; const row=ws.getRow(r);
+    cols.forEach((c,j)=>{const cell=row.getCell(j+1); let x=o.total.v[j];
+      if(o.total.sum&&o.total.sum.includes(j)&&last>hr){const L=ws.getColumn(j+1).letter; x={formula:`SUM(${L}${hr+1}:${L}${last})`,result:o.total.v[j]||0};}
+      cell.value=(x===undefined?null:x);
+      cell.font={name:XF,size:10.5,bold:true,color:{argb:NAVY}}; cell.fill=solid(TINT);
+      if(c.f) cell.numFmt=c.f;
+      cell.alignment={vertical:'middle',horizontal:c.l?'left':(c.c?'center':'right')};
+      cell.border={top:{style:'medium',color:{argb:NAVY}}};});
+    row.height=22;}
+  ws.views=[{state:'frozen',xSplit:o.freeze||0,ySplit:hr,showGridLines:false}];
+  if(o.filter&&last>hr) ws.autoFilter={from:{row:hr,column:1},to:{row:last,column:cols.length}};
+}
+function monthSheetX(wb,name,ms){
+  const ws=wb.addWorksheet(name);
+  const rows=reportRows(year,ms); const r2=v=>v?Math.round(v*100)/100:null;
+  const body=rows.map(r=>[r.client,r2(r.to)??0,r.tot==null?null:r2(r.tot),r2(r.comm)??0,r2(r.net),r2(r.reb),r2(r.res),r.dma||null]);
+  const s=i=>body.reduce((a,r)=>a+(r[i]||0),0);
+  writeTable(ws,{cols:[{h:'Client',w:44,l:1},{h:'Turnover',w:18,f:NF},{h:' Total Turnover',w:18,f:NF,b:1},{h:'comm',w:14,f:NF},{h:'Net comm',w:14,f:NF},{h:'Rebate',w:11,f:NF},{h:' Research',w:12,f:NF},{h:'DMA',w:7,c:1}],
+    rows:body,total:{v:['Total',s(1),s(2),s(3),s(4),s(5),s(6),null],sum:[1,2,3,4,5,6]},freeze:1,headH:22});
+}
+async function exportStyled(){
+  await ensureExcelJS();
+  const D=packData(); const wb=new ExcelJS.Workbook(); wb.creator='業績包'; wb.created=new Date();
+  const range1=`${mName(D.ms[0])}–${mName(D.N)}`;
+  // 1. 月度彙總
+  let ws=wb.addWorksheet('月度彙總',{properties:{tabColor:{argb:NAVY}}});
+  const sc=[{h:'月份',w:9,l:1},{h:'Total Turnover',w:20,f:NF},{h:'DMA Turnover',w:20,f:NF},{h:'HT Turnover',w:20,f:NF},{h:'DMA 占比',w:10,f:PF},{h:'comm',w:16,f:NF},{h:'Net comm',w:16,f:NF,b:1},{h:'Research',w:14,f:NF},{h:'Net bps',w:9,f:BF},{h:'Net comm\nMoM',w:11,f:PF}]
+    .concat(D.py?[{h:'Net comm\nYoY',w:11,f:PF}]:[]).concat([{h:'來源',w:9,c:1}]);
+  writeTable(ws,{title:`${year} 業績月度彙總`,sub:`資料 ${range1} · 單位 NTD · 費率 = Net comm ÷ Turnover × 10,000（bps）`,cols:sc,rows:D.sumRows,total:{v:D.sumTotal,sum:[1,2,3,5,6,7]},freeze:1});
+  // 2. 客戶排名 YTD
+  ws=wb.addWorksheet('客戶排名YTD',{properties:{tabColor:{argb:NAVY}}});
+  writeTable(ws,{title:`${year} YTD 客戶排名（${range1}）`,sub:`依 Net comm 排序 · 客戶數 ${D.nClients} · 「綜合帳戶」不列入排名`,
+    cols:[{h:'排名',w:7,f:'0',c:1},{h:'Client',w:40,l:1},{h:'Total Turnover',w:20,f:NF},{h:'DMA Turnover',w:19,f:NF},{h:'HT Turnover',w:19,f:NF},{h:'comm',w:15,f:NF},{h:'Net comm',w:15,f:NF,b:1},{h:'Research',w:13,f:NF},{h:'Net bps',w:9,f:BF},{h:'Net comm\n占比',w:10,f:PF}],
+    rows:D.rankRows,total:{v:D.rankTotal,sum:[2,3,4,5,6,7]},freeze:2,filter:1});
+  // 3–4. 客戶×月份
+  [['客戶×月份_NetComm','Net comm',D.crossNet],['客戶×月份_Turnover','Turnover',D.crossTo]].forEach(([nm,lab,X])=>{
+    ws=wb.addWorksheet(nm,{properties:{tabColor:{argb:NAVY}}});
+    const cols=[{h:'Client',w:40,l:1}].concat(D.ms.map(m=>({h:mName(m),w:lab==='Turnover'?17:14,f:NF}))).concat([{h:'YTD',w:lab==='Turnover'?19:16,f:NF,b:1}]);
+    writeTable(ws,{title:`${year} 客戶 × 月份 · ${lab}`,sub:`依 YTD ${lab} 排序 · 單位 NTD`,cols,rows:X.body,total:{v:X.tot,sum:range(1,D.ms.length+1)},freeze:1,filter:1});
+  });
+  // 5. 各月份頁 + 年排名（同原檔格式）
+  D.ms.forEach(m=>monthSheetX(wb,mName(m),[m]));
+  monthSheetX(wb,'年排名',D.ytd);
+  const buf=await wb.xlsx.writeBuffer();
+  saveBlob(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),packName());
+}
+
+/* ---------- plain fallback (SheetJS, no styling) ---------- */
+function exportPlain(){
+  const D=packData(); const wb=XLSX.utils.book_new();
+  const sheet=(aoa,w,fmt)=>{const ws=XLSX.utils.aoa_to_sheet(aoa); const rg=XLSX.utils.decode_range(ws['!ref']);
+    for(let R=1;R<=rg.e.r;R++) for(let C=0;C<=rg.e.c;C++){const c=ws[XLSX.utils.encode_cell({r:R,c:C})]; if(c&&c.t==='n') c.z=(fmt&&fmt[C])||'#,##0';}
+    ws['!cols']=w.map(x=>({wch:x})); return ws;};
+  const h=['月份','Total Turnover','DMA Turnover','HT Turnover','DMA %','comm','Net comm','Research','Net bps','Net comm MoM'].concat(D.py?['Net comm YoY']:[]).concat(['來源']);
+  XLSX.utils.book_append_sheet(wb,sheet([h].concat(D.sumRows,[D.sumTotal]),[8,18,18,18,8,14,14,12,9,12,12,8],{4:'0.0%',8:'0.00',9:'0.0%',10:'0.0%'}),'月度彙總');
+  XLSX.utils.book_append_sheet(wb,sheet([['排名','Client','Total Turnover','DMA Turnover','HT Turnover','comm','Net comm','Research','Net bps','Net comm 占比']].concat(D.rankRows),[6,40,18,18,18,14,14,12,9,10],{0:'0',8:'0.00',9:'0.0%'}),'客戶排名YTD');
+  [['客戶×月份_NetComm',D.crossNet],['客戶×月份_Turnover',D.crossTo]].forEach(([nm,X])=>XLSX.utils.book_append_sheet(wb,sheet([['Client'].concat(D.ms.map(mName),['YTD'])].concat(X.body),[40].concat(D.ms.map(()=>16),[18])),nm));
+  const ms2=(ms)=>{const rows=reportRows(year,ms); const r2=v=>v?Math.round(v*100)/100:null;
+    const aoa=[['Client','Turnover',' Total Turnover','comm','Net comm','Rebate',' Research','DMA']].concat(rows.map(r=>[r.client,r2(r.to)??0,r.tot==null?null:r2(r.tot),r2(r.comm)??0,r2(r.net),r2(r.reb),r2(r.res),r.dma||null]));
+    const n=aoa.length; aoa.push(['Total']); const ws=XLSX.utils.aoa_to_sheet(aoa);
+    ['B','C','D','E','F','G'].forEach(c=>{ws[`${c}${n+1}`]={t:'n',f:`SUM(${c}2:${c}${n})`,z:'#,##0'};});
+    ws['!ref']=`A1:H${n+1}`; ws['!cols']=[{wch:44},{wch:18},{wch:18},{wch:14},{wch:14},{wch:10},{wch:12},{wch:6}]; return ws;};
+  D.ms.forEach(m=>XLSX.utils.book_append_sheet(wb,ms2([m]),mName(m)));
+  XLSX.utils.book_append_sheet(wb,ms2(D.ytd),'年排名');
+  XLSX.writeFile(wb,packName());
+}
+async function exportPack(){
+  if(!monthsOf().length){toast('還沒有資料');return;}
+  const b=$('#exportBtn'); b.disabled=true; b.textContent='產生中…';
+  try{ await exportStyled(); toast('已下載完整業績包'); }
+  catch(e){ console.error(e); try{ exportPlain(); toast('格式元件載入失敗，已改下載無格式版本'); }catch(e2){ console.error(e2); toast('匯出失敗：'+e2.message); } }
+  finally{ b.disabled=false; b.textContent='Download .xlsx'; }
+}
+
+/* ---------- render ---------- */
+function render(){
+  const ys=Object.keys(store.years).sort();
+  if(!ys.length){$('#empty').classList.remove('hidden'); $('#app').classList.add('hidden'); $('#yearWrap').classList.add('hidden'); return;}
+  if(!year||!store.years[year]) year=ys[ys.length-1];
+  $('#empty').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#yearWrap').classList.remove('hidden');
+  $('#yearSel').innerHTML=ys.map(y=>`<option>${y}</option>`).join(''); $('#yearSel').value=year;
+  const d=Y(), ms=monthsOf(), py=prevYear(), N=ms[ms.length-1];
+
+  // months
+  $('#dataTitle').textContent=`${year} 已載入月份`;
+  $('#months').innerHTML=range(1,12).map(m=>{const on=d.months[m]; return `<div class="mt${on?' on':''}"><b>${mName(m)}</b><small>${on?(on.src==='底稿'?'底稿':'月份頁'):'—'}</small></div>`;}).join('');
+  $('#fileInfo').textContent=`${d.file} · 更新於 ${new Date(d.updated).toLocaleString('zh-TW',{hour12:false})}`;
+
+  // export card
+  const T=sumTotals(year,ms); const nC=Object.values(clientAgg(year,ms)).filter(o=>o.D.to+o.H.to||o.D.comm+o.H.comm).length;
+  $('#exHint').textContent=`${year} · ${mName(ms[0])}–${mName(N)}，共 ${ms.length} 個月`+(py?` · 含 ${py} YoY`:'');
+  $('#kv').innerHTML=`<div><div class="l">YTD Turnover</div><div class="v">${yi(T.all.to)}<small>億</small></div></div>
+    <div><div class="l">YTD Net comm</div><div class="v">${wan(T.all.net)}<small>萬</small></div></div>
+    <div><div class="l">客戶數</div><div class="v">${nC}<small>家</small></div></div>`;
+  $('#fname').textContent=packName();
+  const gaps=range(1,N).filter(m=>!ms.includes(m));
+  $('#gapWarn').textContent=gaps.length?`缺少 ${gaps.map(mName).join('、')} 資料，年排名不含這些月份`:'';
+  const items=[['月度彙總',`${ms.length} 個月＋YTD`],['客戶排名YTD',`${nC} 家，依 Net comm`],['客戶×月份_NetComm',''],['客戶×月份_Turnover',''],
+    ['月份頁',ms.length>1?`${mName(ms[0])} … ${mName(N)}，同原檔格式`:`${mName(N)}，同原檔格式`],['年排名',`${mName(ms[0])}–${mName(N)} 累計`]];
+  $('#contents').innerHTML=items.map((x,i)=>`<li><span class="n">${i+1}</span><span class="t">${x[0]}</span><span class="d">${x[1]}</span></li>`).join('');
+
+  // summary table
+  const cols=['月份','Total Turnover','DMA Turnover','HT Turnover','DMA %','comm','Net comm','Research','Net bps','Net comm MoM'].concat(py?['Net comm YoY']:[]);
+  let prev=null;
+  const body=ms.map(m=>{const t=monthTotals(year,m), p=py?monthTotals(py,m):null;
+    const r=`<tr><td class="l">${mName(m)}${d.months[m].src==='底稿'?'<span class="tag">底稿</span>':''}</td><td>${n0(t.all.to)}</td><td>${n0(t.D.to)}</td><td>${n0(t.H.to)}</td><td>${t.all.to?fmtNum(t.D.to/t.all.to*100,1):0}%</td><td>${n0(t.all.comm)}</td><td class="strong">${n0(t.all.net)}</td><td>${n0(t.all.res)}</td><td>${fmtNum(bps(t.all.net,t.all.to)||0,2)}</td><td>${pctHtml(prev?pct(t.all.net,prev.all.net):null)}</td>${py?`<td>${pctHtml(p?pct(t.all.net,p.all.net):null)}</td>`:''}</tr>`;
+    prev=t; return r;}).join('');
+  const PT=py?sumTotals(py,ms):null;
+  $('#sumTable').innerHTML=`<thead><tr>${cols.map((c,i)=>`<th class="${i?'':'l'}">${c}</th>`).join('')}</tr></thead><tbody>${body}</tbody>
+    <tfoot><tr><td class="l">YTD</td><td>${n0(T.all.to)}</td><td>${n0(T.D.to)}</td><td>${n0(T.H.to)}</td><td>${T.all.to?fmtNum(T.D.to/T.all.to*100,1):0}%</td><td>${n0(T.all.comm)}</td><td>${n0(T.all.net)}</td><td>${n0(T.all.res)}</td><td>${fmtNum(bps(T.all.net,T.all.to)||0,2)}</td><td></td>${py?`<td>${pctHtml(PT?pct(T.all.net,PT.all.net):null)}</td>`:''}</tr></tfoot>`;
+}
+
+/* ---------- backup ---------- */
+function exportBackup(){saveBlob(new Blob([JSON.stringify({app:'perf_dashboard',v:1,exported:new Date().toISOString(),store})],{type:'application/json'}),`業績資料庫備份_${stamp()}.json`);}
+async function restoreBackup(f){
+  try{const j=JSON.parse(await f.text()); const st=j.store||j; if(!st.years) throw 0;
+    const ys=Object.keys(st.years).sort();
+    if(!confirm(`還原備份：${ys.join('、')} 年。\n同年同月會被備份內容覆蓋，其他保留。確定？`)) return;
+    for(const y of ys){const d=store.years[y]||(store.years[y]={file:st.years[y].file,updated:st.years[y].updated,months:{}}); Object.assign(d.months,st.years[y].months); d.file=st.years[y].file; d.updated=st.years[y].updated;}
+    if(st.aliases!=null) store.aliases=st.aliases;
+    buildAliases(); save(); year=ys[ys.length-1]; toast('已還原備份'); render();
+  }catch(e){toast('不是有效的備份檔');}
+}
+
+/* ---------- events ---------- */
+document.querySelectorAll('[data-upload]').forEach(b=>b.onclick=()=>$('#file').click());
+$('#file').onchange=e=>{handleFiles([...e.target.files]); e.target.value='';};
+let dragN=0;
+document.addEventListener('dragenter',e=>{e.preventDefault(); dragN++; document.body.classList.add('dragging');});
+document.addEventListener('dragover',e=>e.preventDefault());
+document.addEventListener('dragleave',e=>{e.preventDefault(); if(--dragN<=0){dragN=0; document.body.classList.remove('dragging');}});
+document.addEventListener('drop',e=>{e.preventDefault(); dragN=0; document.body.classList.remove('dragging');
+  const f=[...(e.dataTransfer.files||[])].filter(f=>/\.xls[xm]?$/i.test(f.name)); if(f.length) handleFiles(f);});
+$('#yearSel').onchange=e=>{year=e.target.value; render();};
+$('#exportBtn').onclick=exportPack;
+$('#iMonthMode').onchange=renderPreview; $('#iYear').oninput=renderPreview;
+$('#iOk').onclick=commitPending;
+const skipPending=()=>{pending.shift(); nextPending();};
+$('#iCancel').onclick=skipPending; $('#iClose').onclick=skipPending;
+$('#aliasBtn').onclick=()=>{$('#aliasBox').value=store.aliases==null?DEFAULT_ALIASES:store.aliases; $('#aModal').classList.add('on');};
+$('#aClose').onclick=()=>$('#aModal').classList.remove('on');
+$('#aModal').onclick=e=>{if(e.target.id==='aModal') $('#aModal').classList.remove('on');};
+$('#aliasSave').onclick=()=>{store.aliases=$('#aliasBox').value; buildAliases(); applyAliasesToStore(); save(); $('#aModal').classList.remove('on'); toast('名稱對照已套用'); render();};
+$('#backupBtn').onclick=exportBackup;
+$('#restoreBtn').onclick=()=>$('#restoreFile').click();
+$('#restoreFile').onchange=e=>{const f=e.target.files[0]; e.target.value=''; if(f) restoreBackup(f);};
+$('#delBtn').onclick=()=>{if(year&&confirm(`刪除 ${year} 的全部資料？`)){delete store.years[year]; year=null; save(); render();}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#aModal').classList.remove('on'); if($('#iModal').classList.contains('on')) skipPending();}});
+
+const now=new Date(); $('#today').textContent=`${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')}`;
+load(); render();
+})();
+</script>
+</body>
+</html>
